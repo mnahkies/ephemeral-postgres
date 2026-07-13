@@ -1,6 +1,7 @@
 #include "postgres.h"
 #include "fmgr.h"
 
+#include <stdio.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <errno.h>
@@ -104,10 +105,9 @@ static void execute_command(const char *cmd) {
     pfree(output.data);
 }
 
+
 static void ensure_role_and_database_exists(Port *port, int status) {
     char *cmd = NULL;
-    const char *postgres_user = getenv("POSTGRES_USER");
-    const char *role_attributes = getenv("POSTGRES_ROLE_ATTRIBUTES");
 
     if (original_client_auth_hook) {
         original_client_auth_hook(port, status);
@@ -118,12 +118,16 @@ static void ensure_role_and_database_exists(Port *port, int status) {
         return;
     }
 
+    const char *postgres_user = getenv("EPHEMERAL_POSTGRES_USER");
+
     if (!postgres_user) {
-        ereport(ERROR, errmsg("POSTGRES_USER environment variable is not set."));
+        ereport(ERROR, errmsg("EPHEMERAL_POSTGRES_USER environment variable is not set."));
     }
 
+    const char *role_attributes = getenv("EPHEMERAL_POSTGRES_ROLE_ATTRIBUTES");
+
     if (!role_attributes) {
-        ereport(ERROR, errmsg("POSTGRES_ROLE_ATTRIBUTES environment variable is not set."));
+        ereport(ERROR, errmsg("EPHEMERAL_POSTGRES_ROLE_ATTRIBUTES environment variable is not set."));
     }
 
     int lockfd = acquire_lock();
@@ -153,7 +157,7 @@ static void ensure_role_and_database_exists(Port *port, int status) {
 
             // if the requested database isn't the postgres user database, ensure it exists and set permissions
             if (strcmp(port->database_name, postgres_user) != 0) {
-                const char *database_owner_env = getenv("POSTGRES_DATABASE_OWNER");
+                const char *database_owner_env = getenv("EPHEMERAL_POSTGRES_DATABASE_OWNER");
                 const char *database_owner = (database_owner_env && database_owner_env[0] != '\0')
                                                  ? database_owner_env
                                                  : port->user_name;
@@ -180,7 +184,7 @@ static void ensure_role_and_database_exists(Port *port, int status) {
 
                 {
                     // if enabled, grant postgres v14 and earlier style permissions of create on schema public, for apps that rely on it.
-                    const char *grant_public = getenv("POSTGRES_GRANT_PUBLIC_SCHEMA_CREATE");
+                    const char *grant_public = getenv("EPHEMERAL_POSTGRES_GRANT_PUBLIC_SCHEMA_CREATE");
                     if (grant_public != NULL && strcmp(grant_public, "true") == 0) {
                         elog(LOG, "granting CREATE ON SCHEMA public TO PUBLIC for database '%s'", port->database_name);
 
