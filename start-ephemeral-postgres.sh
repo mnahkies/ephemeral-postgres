@@ -58,7 +58,7 @@ if [[ "${EPHEMERAL_POSTGRES_AUTO_UPDATE}" -eq 1 ]]; then
   fi
 fi
 
-IMAGE=mnahkies/ephemeral-postgres:$POSTGRES_VERSION
+IMAGE=docker.io/mnahkies/ephemeral-postgres:$POSTGRES_VERSION
 
 docker stop postgres > /dev/null 2>&1 || echo 'already stopped'
 docker rm postgres > /dev/null 2>&1 || echo 'already removed'

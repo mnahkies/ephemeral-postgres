@@ -13,4 +13,4 @@ fi
 
 POSTGRES_VERSION="${1}"
 
-docker push mnahkies/ephemeral-postgres:"${POSTGRES_VERSION}"
+docker push docker.io/mnahkies/ephemeral-postgres:"${POSTGRES_VERSION}"
