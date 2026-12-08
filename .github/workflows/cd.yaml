@@ -28,11 +28,11 @@ jobs:
     strategy:
       matrix:
         postgres-version: [
-          14,
           15,
           16,
           17,
-          18
+          18,
+          19
         ]
 
     steps:
