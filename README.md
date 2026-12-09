@@ -61,9 +61,18 @@ You can also create a `.env.sh` file and this will be automatically loaded by `s
 Connect using `psql`:
 
 ```shell
+./connect-ephemeral-postgres.sh
 docker exec -it postgres psql -U postgres postgres
 docker exec -it postgres psql -U any_username any_database_name
 ```
+
+The connection script runs a temporary `psql` client using the running server's image and network.
+It mounts `~/.psql_history` read-write (creating it with private permissions if it is missing), and
+mounts any available `~/.psqlrc`, `~/.psqlrc-*`, `~/.pgpass`, and `~/.pg_service.conf` files
+read-only. It does not mount the rest of your home directory; files referenced from a `psqlrc`
+must be available inside the client container by another means. If host authentication requires a
+password, configure it in `~/.pgpass` with permissions restricted to your user (for example,
+`chmod 600 ~/.pgpass`).
 
 ## Development
 

@@ -66,6 +66,10 @@ jobs:
         run: ./bin/test-image.sh "$POSTGRES_VERSION"
         timeout-minutes: 2
 
+      - name: Test connect ephemeral-postgres
+        run: ./bin/test-connect.sh
+        timeout-minutes: 2
+
       - name: Push ephemeral-postgres ${{ matrix.postgres-version }}
         if: github.ref_name == 'main'
         run: ./bin/push-image.sh "$POSTGRES_VERSION"

@@ -14,5 +14,5 @@ export EPHEMERAL_POSTGRES_FORCE_BUILD="0"
 export EPHEMERAL_POSTGRES_DATA_DIR="./data"
 
 # Defaults to uid:gid of current user, set to empty to use upstream default user
-EPHEMERAL_POSTGRES_LINUX_USER=$(id -u)
+EPHEMERAL_POSTGRES_LINUX_USER=$(id -u):$(id -g)
 export EPHEMERAL_POSTGRES_LINUX_USER
