@@ -62,7 +62,7 @@ static void execute_command(const char *cmd) {
         dup2(pipefd[1], STDERR_FILENO);
         close(pipefd[1]);
 
-        execl("/bin/sh", "sh", "-c", cmd, (char *) NULL);
+        execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
         /* If execl returns, it failed */
         _exit(127);
     }
@@ -95,16 +95,12 @@ static void execute_command(const char *cmd) {
     if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
         int exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 
-        ereport(ERROR, (
-                    errmsg("command failed"),
-                    errdetail("Command: %s\nExit code: %d\nOutput: %s", cmd, exit_code, output.data)
-                )
-        );
+        ereport(ERROR, (errmsg("command failed"),
+                        errdetail("Command: %s\nExit code: %d\nOutput: %s", cmd, exit_code, output.data)));
     }
 
     pfree(output.data);
 }
-
 
 static void ensure_role_and_database_exists(Port *port, int status) {
     char *cmd = NULL;
@@ -133,79 +129,70 @@ static void ensure_role_and_database_exists(Port *port, int status) {
     int lockfd = acquire_lock();
 
     PG_TRY();
-        {
-            // if the requested user isn't the postgres user, ensure it exists
-            if (strcmp(port->user_name, postgres_user) != 0) {
-                elog(LOG, "handling connection for username '%s' to database '%s'", port->user_name,
-                     port->database_name);
+    {
+        // if the requested user isn't the postgres user, ensure it exists
+        if (strcmp(port->user_name, postgres_user) != 0) {
+            elog(LOG, "handling connection for username '%s' to database '%s'", port->user_name, port->database_name);
 
-                elog(LOG, "ensuring user_name '%s' exists with attributes '%s'", port->user_name, role_attributes);
-                if (asprintf(&cmd,
-                             "echo \"SELECT 'CREATE ROLE %s WITH %s' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '%s')\\gexec\" | PGOPTIONS='-c ephemeral_pg.internal=true' psql -U %s -d %s",
-                             port->user_name,
-                             role_attributes,
-                             port->user_name,
-                             postgres_user,
-                             postgres_user
-                    ) < 0) {
-                    ereport(ERROR, errmsg("failed to allocate command string"));
-                }
-
-                execute_command(cmd);
-                free(cmd);
+            elog(LOG, "ensuring user_name '%s' exists with attributes '%s'", port->user_name, role_attributes);
+            if (asprintf(&cmd,
+                         "echo \"SELECT 'CREATE ROLE %s WITH %s' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname "
+                         "= '%s')\\gexec\" | PGOPTIONS='-c ephemeral_pg.internal=true' psql -U %s -d %s",
+                         port->user_name, role_attributes, port->user_name, postgres_user, postgres_user) < 0) {
+                ereport(ERROR, errmsg("failed to allocate command string"));
             }
 
-            // if the requested database isn't the postgres user database, ensure it exists and set permissions
-            if (strcmp(port->database_name, postgres_user) != 0) {
-                const char *database_owner_env = getenv("EPHEMERAL_POSTGRES_DATABASE_OWNER");
-                const char *database_owner = (database_owner_env && database_owner_env[0] != '\0')
-                                                 ? database_owner_env
-                                                 : port->user_name;
+            execute_command(cmd);
+            free(cmd);
+        }
 
-                elog(LOG, "ensuring database '%s' exists with owner '%s'", port->database_name, database_owner);
+        // if the requested database isn't the postgres user database, ensure it exists and set permissions
+        if (strcmp(port->database_name, postgres_user) != 0) {
+            const char *database_owner_env = getenv("EPHEMERAL_POSTGRES_DATABASE_OWNER");
+            const char *database_owner =
+                (database_owner_env && database_owner_env[0] != '\0') ? database_owner_env : port->user_name;
 
-                if (asprintf(&cmd,
-                             "echo \"SELECT 'CREATE DATABASE %s WITH OWNER = %s' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '%s')\\gexec\" | PGOPTIONS='-c ephemeral_pg.internal=true' psql -U %s -d %s",
-                             port->database_name,
-                             database_owner,
-                             port->database_name,
-                             postgres_user,
-                             postgres_user
-                    ) < 0) {
-                    ereport(ERROR, errmsg("failed to allocate command string"));
-                }
+            elog(LOG, "ensuring database '%s' exists with owner '%s'", port->database_name, database_owner);
 
-                execute_command(cmd);
-                free(cmd);
+            if (asprintf(&cmd,
+                         "echo \"SELECT 'CREATE DATABASE %s WITH OWNER = %s' WHERE NOT EXISTS (SELECT FROM pg_database "
+                         "WHERE datname = '%s')\\gexec\" | PGOPTIONS='-c ephemeral_pg.internal=true' psql -U %s -d %s",
+                         port->database_name, database_owner, port->database_name, postgres_user, postgres_user) < 0) {
+                ereport(ERROR, errmsg("failed to allocate command string"));
+            }
 
-                if (strcmp(port->database_name, "template1") == 0 || strcmp(port->database_name, "template0") == 0) {
-                    return;
-                }
+            execute_command(cmd);
+            free(cmd);
 
-                {
-                    // if enabled, grant postgres v14 and earlier style permissions of create on schema public, for apps that rely on it.
-                    const char *grant_public = getenv("EPHEMERAL_POSTGRES_GRANT_PUBLIC_SCHEMA_CREATE");
-                    if (grant_public != NULL && strcmp(grant_public, "true") == 0) {
-                        elog(LOG, "granting CREATE ON SCHEMA public TO PUBLIC for database '%s'", port->database_name);
+            if (strcmp(port->database_name, "template1") == 0 || strcmp(port->database_name, "template0") == 0) {
+                return;
+            }
 
-                        if (asprintf(
-                                &cmd,
-                                "PGOPTIONS='-c ephemeral_pg.internal=true' psql -U %s -d %s -c \"GRANT CREATE ON SCHEMA public TO PUBLIC\"",
-                                postgres_user, port->database_name) < 0) {
-                            ereport(ERROR, errmsg("failed to allocate command string"));
-                        }
+            {
+                // if enabled, grant postgres v14 and earlier style permissions of create on schema public, for apps
+                // that rely on it.
+                const char *grant_public = getenv("EPHEMERAL_POSTGRES_GRANT_PUBLIC_SCHEMA_CREATE");
+                if (grant_public != NULL && strcmp(grant_public, "true") == 0) {
+                    elog(LOG, "granting CREATE ON SCHEMA public TO PUBLIC for database '%s'", port->database_name);
 
-                        execute_command(cmd);
-                        free(cmd);
+                    if (asprintf(&cmd,
+                                 "PGOPTIONS='-c ephemeral_pg.internal=true' psql -U %s -d %s -c \"GRANT CREATE ON "
+                                 "SCHEMA public TO PUBLIC\"",
+                                 postgres_user, port->database_name) < 0) {
+                        ereport(ERROR, errmsg("failed to allocate command string"));
                     }
+
+                    execute_command(cmd);
+                    free(cmd);
                 }
             }
         }
+    }
     PG_CATCH();
-        {
-            release_lock(lockfd);
-            PG_RE_THROW();
-        }
+    {
+        release_lock(lockfd);
+        PG_RE_THROW();
+    }
     PG_END_TRY();
 
     release_lock(lockfd);

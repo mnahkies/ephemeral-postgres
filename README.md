@@ -67,6 +67,13 @@ docker exec -it postgres psql -U any_username any_database_name
 
 ## Development
 
+Install the tools with [mise](https://mise.jdx.dev/), then run `mise run lint` and
+`mise run format`.
+
+These run ShellCheck and the shell and C formatters respectively,
+applying available fixes locally; in CI they only check and fail on remaining issues.
+ShellCheck findings without automatic fixes must be fixed manually.
+
 You can use [bear](https://github.com/rizsotto/Bear) to generate a `compile_commands.json` which is
 understood by IDE's like CLion.
 
