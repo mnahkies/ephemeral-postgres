@@ -9,7 +9,10 @@ trap popd EXIT
 source ./ephemeral-postgres-config.sh
 
 is_podman() {
-  docker --version 2>/dev/null | grep -qi podman
+  local docker_version
+
+  docker_version="$(docker --version 2>/dev/null)" || return 1
+  [[ "${docker_version,,}" == *podman* ]]
 }
 
 is_rootless_podman() {

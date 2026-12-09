@@ -29,7 +29,7 @@ DOCKER_ARGS=(
   --env PSQL_HISTORY=/tmp/.psql_history
 )
 
-if docker --version 2>/dev/null | grep -qi podman; then
+if DOCKER_VERSION="$(docker --version 2>/dev/null)" && [[ "${DOCKER_VERSION,,}" == *podman* ]]; then
   ROOTLESS="$(docker info --format '{{.Host.Security.Rootless}}')"
 
   if [[ "$ROOTLESS" == "true" ]]; then

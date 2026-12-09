@@ -14,11 +14,23 @@ cat >"$TEST_DIR/bin/docker" <<'EOF'
 
 case "$1" in
   --version)
-    if [[ "${FAKE_DOCKER_RUNTIME:-podman}" == "podman" ]]; then
-      printf 'podman version 5.4.1\n'
-    else
-      printf 'Docker version 27.0.0\n'
-    fi
+    case "${FAKE_DOCKER_RUNTIME:-podman}" in
+      podman)
+        printf 'podman version 5.4.1\n'
+        ;;
+      podman-long)
+        printf 'PoDmAn '
+        printf '%65536s' '' | tr ' ' x
+        printf '\n'
+        ;;
+      podman-fail)
+        printf 'podman version command failed\n'
+        exit 1
+        ;;
+      *)
+        printf 'Docker version 27.0.0\n'
+        ;;
+    esac
     ;;
   info)
     printf '%s\n' "${FAKE_ROOTLESS:-true}"
@@ -117,6 +129,25 @@ HOME="$TEST_DIR/empty-home" \
 
 if grep -Fq -- '--userns=keep-id:' "$DOCKER_LOG"; then
   printf 'Docker invocation unexpectedly included Podman user namespace options.\n' >&2
+  exit 1
+fi
+
+DOCKER_LOG="$TEST_DIR/docker-long-version-args"
+HOME="$TEST_DIR/empty-home" \
+  PATH="$TEST_DIR/bin:$PATH" \
+  DOCKER_LOG="$DOCKER_LOG" \
+  FAKE_DOCKER_RUNTIME=podman-long \
+  "$PROJECT_DIR/connect-ephemeral-postgres.sh" >/dev/null
+assert_log_contains "--userns=keep-id:uid=$(id -u),gid=$(id -g)"
+
+DOCKER_LOG="$TEST_DIR/docker-failed-version-args"
+HOME="$TEST_DIR/empty-home" \
+  PATH="$TEST_DIR/bin:$PATH" \
+  DOCKER_LOG="$DOCKER_LOG" \
+  FAKE_DOCKER_RUNTIME=podman-fail \
+  "$PROJECT_DIR/connect-ephemeral-postgres.sh" >/dev/null
+if grep -Fq -- '--userns=keep-id:' "$DOCKER_LOG"; then
+  printf 'Failed Docker version command was unexpectedly treated as Podman.\n' >&2
   exit 1
 fi
 
