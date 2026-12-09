@@ -19,6 +19,7 @@ set -eo pipefail
 
 if [ -f .env.sh ]; then
   echo "loading config from '.env.sh'"
+  # shellcheck disable=SC1091
   source .env.sh
 fi
 
