@@ -26,6 +26,7 @@ jobs:
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
       - run: mise run shellcheck
       - run: mise run shfmt
+      - run: mise run clang-format
 
   ci:
     name: ci (${{ matrix.postgres-version }})
